@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第七中学宿舍财物损坏登记系统</title>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #1a5276;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .form-item {
+            flex: 1;
+            min-width: 200px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #2980b9;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #3498db;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            position: sticky;
+            top: 0;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .action-buttons {
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .delete-btn {
+            background-color: #e74c3c;
+        }
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+        .export-btn {
+            background-color: #27ae60;
+        }
+        .export-btn:hover {
+            background-color: #2ecc71;
+        }
+        .import-btn {
+            background-color: #f39c12;
+        }
+        .import-btn:hover {
+            background-color: #f1c40f;
+        }
+        .search-box {
+            margin-bottom: 20px;
+        }
+        #searchInput {
+            width: 300px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 300px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .modal-buttons {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        .modal-btn {
+            padding: 8px 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>第七中学宿舍财物损坏登记系统</h1>
+        
+        <div class="form-group">
+            <div class="form-item">
+                <label for="date">登记日期</label>
+                <input type="date" id="date" required>
+            </div>
+            <div class="form-item">
+                <label for="dormBuilding">宿舍楼</label>
+                <select id="dormBuilding" required>
+                    <option value="">请选择</option>
+                    <option value="男生宿舍">男生宿舍</option>
+                    <option value="女生宿舍">女生宿舍</option>
+                </select>
+            </div>
+            <div class="form-item">
+                <label for="dormNumber">宿舍号</label>
+                <input type="text" id="dormNumber" placeholder="例如：101" required>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <div class="form-item">
+                <label for="itemName">损坏物品名称</label>
+                <input type="text" id="itemName" placeholder="例如：床铺、桌椅等" required>
+            </div>
+            <div class="form-item">
+                <label for="damageLevel">损坏程度</label>
+                <select id="damageLevel" required>
+                    <option value="">请选择</option>
+                    <option value="轻微">轻微</option>
+                    <option value="中等">中等</option>
+                    <option value="严重">严重</option>
+                </select>
+            </div>
+            <div class="form-item">
+                <label for="responsible">责任人</label>
+                <input type="text" id="responsible" placeholder="学生姓名或教职工姓名">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <div class="form-item">
+                <label for="description">损坏描述</label>
+                <input type="text" id="description" placeholder="详细描述损坏情况" required>
+            </div>
+            <div class="form-item">
+                <label for="reporter">上报人</label>
+                <input type="text" id="reporter" placeholder="上报人姓名" required>
+            </div>
+            <div class="form-item">
+                <label for="status">处理状态</label>
+                <select id="status" required>
+                    <option value="未处理">未处理</option>
+                    <option value="处理中">处理中</option>
+                    <option value="已修复">已修复</option>
+                    <option value="待赔偿">待赔偿</option>
+                </select>
+            </div>
+        </div>
+        
+        <button id="addBtn">添加记录</button>
+        
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="搜索宿舍楼、宿舍号或物品名称...">
+            <button id="searchBtn">搜索</button>
+            <button id="resetSearchBtn">重置</button>
+        </div>
+        
+        <div class="action-buttons">
+            <button id="saveBtn" class="export-btn">保存数据到本地</button>
+            <button id="exportBtn" class="export-btn">导出Excel</button>
+            <button id="importBtn" class="import-btn">导入Excel</button>
+            <input type="file" id="fileInput" style="display: none;" accept=".xlsx,.xls">
+            <button id="clearBtn" class="delete-btn">清空所有数据</button>
+        </div>
+        
+        <table id="damageTable">
+            <thead>
+                <tr>
+                    <th>序号</th>
+                    <th>登记日期</th>
+                    <th>宿舍楼</th>
+                    <th>宿舍号</th>
+                    <th>物品名称</th>
+                    <th>损坏程度</th>
+                    <th>责任人</th>
+                    <th>损坏描述</th>
+                    <th>上报人</th>
+                    <th>处理状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- 数据将在这里动态添加 -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 确认对话框 -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <p id="modalMessage">确定要清空所有数据吗？此操作不可恢复！</p>
+            <div class="modal-buttons">
+                <button id="confirmYes" class="modal-btn delete-btn">确定</button>
+                <button id="confirmNo" class="modal-btn">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化数据
+        let damageRecords = JSON.parse(localStorage.getItem('dormDamageRecords')) || [];
+        let filteredRecords = [...damageRecords];
+        
+        // DOM元素
+        const tableBody = document.getElementById('tableBody');
+        const addBtn = document.getElementById('addBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const importBtn = document.getElementById('importBtn');
+        const fileInput = document.getElementById('fileInput');
+        const clearBtn = document.getElementById('clearBtn');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const resetSearchBtn = document.getElementById('resetSearchBtn');
+        const confirmModal = document.getElementById('confirmModal');
+        const confirmYes = document.getElementById('confirmYes');
+        const confirmNo = document.getElementById('confirmNo');
+        const modalMessage = document.getElementById('modalMessage');
+        
+        // 表单元素
+        const dateInput = document.getElementById('date');
+        const dormBuildingSelect = document.getElementById('dormBuilding');
+        const dormNumberInput = document.getElementById('dormNumber');
+        const itemNameInput = document.getElementById('itemName');
+        const damageLevelSelect = document.getElementById('damageLevel');
+        const responsibleInput = document.getElementById('responsible');
+        const descriptionInput = document.getElementById('description');
+        const reporterInput = document.getElementById('reporter');
+        const statusSelect = document.getElementById('status');
+        
+        // 设置默认日期为今天
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+        
+        // 渲染表格
+        function renderTable() {
+            tableBody.innerHTML = '';
+            
+            filteredRecords.forEach((record, index) => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${record.date}</td>
+                    <td>${record.dormBuilding}</td>
+                    <td>${record.dormNumber}</td>
+                    <td>${record.itemName}</td>
+                    <td>${record.damageLevel}</td>
+                    <td>${record.responsible || '-'}</td>
+                    <td>${record.description}</td>
+                    <td>${record.reporter}</td>
+                    <td>${record.status}</td>
+                    <td>
+                        <button class="delete-btn" data-id="${record.id}">删除</button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // 添加删除按钮事件
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    showConfirmModal('确定要删除这条记录吗？', () => {
+                        deleteRecord(id);
+                    });
+                });
+            });
+        }
+        
+        // 显示确认对话框
+        function showConfirmModal(message, callback) {
+            modalMessage.textContent = message;
+            confirmModal.style.display = 'block';
+            
+            const handleResponse = (response) => {
+                confirmModal.style.display = 'none';
+                if (response && callback) {
+                    callback();
+                }
+            };
+            
+            confirmYes.onclick = () => handleResponse(true);
+            confirmNo.onclick = () => handleResponse(false);
+            
+            // 点击模态框外部也关闭
+            window.onclick = function(event) {
+                if (event.target === confirmModal) {
+                    handleResponse(false);
+                }
+            };
+        }
+        
+        // 添加记录
+        function addRecord() {
+            // 验证表单
+            if (!dateInput.value || !dormBuildingSelect.value || !dormNumberInput.value || 
+                !itemNameInput.value || !damageLevelSelect.value || !descriptionInput.value || 
+                !reporterInput.value || !statusSelect.value) {
+                alert('请填写所有必填字段！');
+                return;
+            }
+            
+            const newRecord = {
+                id: Date.now().toString(),
+                date: dateInput.value,
+                dormBuilding: dormBuildingSelect.value,
+                dormNumber: dormNumberInput.value,
+                itemName: itemNameInput.value,
+                damageLevel: damageLevelSelect.value,
+                responsible: responsibleInput.value,
+                description: descriptionInput.value,
+                reporter: reporterInput.value,
+                status: statusSelect.value
+            };
+            
+            damageRecords.unshift(newRecord);
+            filteredRecords.unshift(newRecord);
+            saveToLocalStorage();
+            renderTable();
+            
+            // 重置表单
+            dormBuildingSelect.value = '';
+            dormNumberInput.value = '';
+            itemNameInput.value = '';
+            damageLevelSelect.value = '';
+            responsibleInput.value = '';
+            descriptionInput.value = '';
+            reporterInput.value = '';
+            statusSelect.value = '未处理';
+        }
+        
+        // 删除记录
+        function deleteRecord(id) {
+            damageRecords = damageRecords.filter(record => record.id !== id);
+            filteredRecords = filteredRecords.filter(record => record.id !== id);
+            saveToLocalStorage();
+            renderTable();
+        }
+        
+        // 保存到本地存储
+        function saveToLocalStorage() {
+            localStorage.setItem('dormDamageRecords', JSON.stringify(damageRecords));
+        }
+        
+        // 导出Excel
+        function exportToExcel() {
+            if (damageRecords.length === 0) {
+                alert('没有数据可导出！');
+                return;
+            }
+            
+            // 准备数据
+            const data = [
+                ['序号', '登记日期', '宿舍楼', '宿舍号', '物品名称', '损坏程度', '责任人', '损坏描述', '上报人', '处理状态']
+            ];
+            
+            damageRecords.forEach((record, index) => {
+                data.push([
+                    index + 1,
+                    record.date,
+                    record.dormBuilding,
+                    record.dormNumber,
+                    record.itemName,
+                    record.damageLevel,
+                    record.responsible || '-',
+                    record.description,
+                    record.reporter,
+                    record.status
+                ]);
+            });
+            
+            // 创建工作簿
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            
+            // 设置列宽
+            ws['!cols'] = [
+                {wch: 6},  // 序号
+                {wch: 12}, // 登记日期
+                {wch: 10}, // 宿舍楼
+                {wch: 10}, // 宿舍号
+                {wch: 15}, // 物品名称
+                {wch: 10}, // 损坏程度
+                {wch: 10}, // 责任人
+                {wch: 30}, // 损坏描述
+                {wch: 10}, // 上报人
+                {wch: 10}  // 处理状态
+            ];
+            
+            XLSX.utils.book_append_sheet(wb, ws, '宿舍财物损坏记录');
+            
+            // 导出文件
+            XLSX.writeFile(wb, `第七中学宿舍财物损坏记录_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+        
+        // 导入Excel
+        function importFromExcel(file) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                
+                // 获取第一个工作表
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                
+                // 验证表头
+                const headers = jsonData[0];
+                const expectedHeaders = ['序号', '登记日期', '宿舍楼', '宿舍号', '物品名称', '损坏程度', '责任人', '损坏描述', '上报人', '处理状态'];
+                
+                if (headers.length !== expectedHeaders.length || !expectedHeaders.every((h, i) => headers[i] === h)) {
+                    alert('Excel文件格式不正确，请使用系统导出的模板！');
+                    return;
+                }
+                
+                // 处理数据
+                const newRecords = [];
+                
+                for (let i = 1; i < jsonData.length; i++) {
+                    const row = jsonData[i];
+                    if (row.length === 0) continue;
+                    
+                    newRecords.push({
+                        id: Date.now().toString() + i,
+                        date: row[1],
+                        dormBuilding: row[2],
+                        dormNumber: row[3],
+                        itemName: row[4],
+                        damageLevel: row[5],
+                        responsible: row[6] === '-' ? '' : row[6],
+                        description: row[7],
+                        reporter: row[8],
+                        status: row[9]
+                    });
+                }
+                
+                if (newRecords.length > 0) {
+                    showConfirmModal(`确定要导入 ${newRecords.length} 条记录吗？`, () => {
+                        damageRecords = [...newRecords, ...damageRecords];
+                        filteredRecords = [...damageRecords];
+                        saveToLocalStorage();
+                        renderTable();
+                        alert('导入成功！');
+                    });
+                } else {
+                    alert('没有找到可导入的数据！');
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // 搜索功能
+        function searchRecords() {
+            const keyword = searchInput.value.trim().toLowerCase();
+            
+            if (!keyword) {
+                filteredRecords = [...damageRecords];
+            } else {
+                filteredRecords = damageRecords.filter(record => 
+                    record.dormBuilding.toLowerCase().includes(keyword) ||
+                    record.dormNumber.toLowerCase().includes(keyword) ||
+                    record.itemName.toLowerCase().includes(keyword)
+                );
+            }
+            
+            renderTable();
+        }
+        
+        // 事件监听
+        addBtn.addEventListener('click', addRecord);
+        saveBtn.addEventListener('click', saveToLocalStorage);
+        exportBtn.addEventListener('click', exportToExcel);
+        importBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                importFromExcel(e.target.files[0]);
+                fileInput.value = ''; // 重置文件输入
+            }
+        });
+        clearBtn.addEventListener('click', () => {
+            showConfirmModal('确定要清空所有数据吗？此操作不可恢复！', () => {
+                damageRecords = [];
+                filteredRecords = [];
+                localStorage.removeItem('dormDamageRecords');
+                renderTable();
+            });
+        });
+        searchBtn.addEventListener('click', searchRecords);
+        resetSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            filteredRecords = [...damageRecords];
+            renderTable();
+        });
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchRecords();
+            }
+        });
+        
+        // 初始化渲染
+        renderTable();
+    </script>
+</body>
+</html>
